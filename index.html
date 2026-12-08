@@ -515,6 +515,10 @@ function timeParts(s){
   return {label:`${ap} ${h}:${mm}`, clock:`${h}:${mm}`};
 }
 
+/* 하루 안의 분으로 바꾸고, 다시 '오후 1:05' 꼴로 */
+function toMin(s){ const t = timeParts(s), m = t.clock.split(':'); let h = parseInt(m[0],10) % 12; if(t.label.startsWith('오후')) h += 12; return h*60 + parseInt(m[1],10); }
+function fromMin(v){ v = ((v % 1440) + 1440) % 1440; const h = Math.floor(v/60), mm = String(v%60).padStart(2,'0'); return {label:`${h<12?'오전':'오후'} ${h%12||12}:${mm}`, clock:`${h%12||12}:${mm}`}; }
+
 /* ───────── 그림: 사진 · 이모티콘 ───────── */
 const PALS = [['#ffd6a5','#ffadad'],['#bde0fe','#a2d2ff'],['#caffbf','#9bf6ff'],['#ffc6ff','#bdb2ff'],['#fdffb6','#ffd6a5'],['#b8e0d2','#95b8d1'],['#f1c0e8','#cfbaf0']];
 const PHOTO_PAL = [['#ffd6e4','#f7a8c4'],['#d6e8ff','#a3c4f7'],['#fff0c2','#ffc98a'],['#dff5d8','#9fd8b8'],['#eadcff','#b9a3f0'],['#ffe0cc','#f4a58a'],['#d4f2f2','#8fcfd6']];
@@ -644,12 +648,17 @@ function themeVars(){
 
 /* 말풍선 목록을 묶음(같은 사람 연속)으로 미리 만들어 두고, 하나씩 보여 줘요 */
 function buildItems(){
-  const items = []; let cur = timeParts(D.time).label, grp = null, gi = 0;
-  items.push({t:'div', v:cur, at:-1});
+  // 메시지 1~3개가 지날 때마다 1분씩 흘러가요 (시간: 줄이 오면 그 시각부터 다시)
+  let now = toMin(D.time), grp = null, gi = 0, cnt = 0, k = 0;
+  const gap = () => 1 + (hashNum(D.npc + 't' + (k++)) % 3);
+  let need = gap();
+  const items = [{t:'div', v:fromMin(now).label, at:-1}];
   D.msgs.forEach(x=>{
-    if(x.t==='time'){ cur = timeParts(x.v).label; items.push({t:'div', v:cur}); grp = null; return; }
+    if(x.t==='time'){ const e = toMin(x.v); now = (e < now && now - e < 600) ? now : e; cnt = 0; need = gap(); items.push({t:'div', v:fromMin(now).label}); grp = null; return; }
+    if(cnt >= need){ now++; cnt = 0; need = gap(); }
+    cnt++;
     if(!grp || grp.who !== x.who){ grp = {t:'grp', who:x.who, lines:[], g:gi++}; items.push(grp); }
-    grp.lines.push({...kindOf(x.v), time:cur});
+    grp.lines.push({...kindOf(x.v), time:fromMin(now).label, clock:fromMin(now).clock});
   });
   // 사진 색: 대화마다 섞인 순서로, 일곱 장까지는 겹치지 않게
   const ord = PHOTO_PAL.map((_,i)=>i); let seed = hashNum(D.npc + D.msgs.map(x=>x.v||'').join('|')) || 1;
@@ -685,7 +694,7 @@ function msgsHTML(count, popN, typing){
     if(!vis.length){ return; }
     const lastN = vis[vis.length-1].n;
     html += `<div class="grp ${it.who}">${it.who==='you' ? `<div class="av">${avHTML()}</div>` : ''}<div class="col">${it.who==='you' ? `<div class="gn">${esc(SET.npc)}</div>` : ''}`;
-    vis.forEach(l=>{ html += `<div class="ln${l.n===popN?' pop':''}" data-n="${l.n}">${lineHTML(l, it.who, l.n===lastN, readUntil)}</div>`; });
+    vis.forEach((l,j)=>{ const showT = l.n===lastN || vis[j+1].time !== l.time; html += `<div class="ln${l.n===popN?' pop':''}" data-n="${l.n}">${lineHTML(l, it.who, showT, readUntil)}</div>`; });
     html += '</div></div>';
   });
   return html;
@@ -778,7 +787,8 @@ function openApp(){
   later(()=>{ phase = 'chat'; playing = true; step(); }, 1500);
 }
 function scrollEnd(smooth=true){ const m = $('#msgs'); if(m) m.scrollTo({top:m.scrollHeight, behavior: smooth ? 'smooth' : 'auto'}); }
-function render(popN){ $('#msgs').innerHTML = msgsHTML(shown, popN); }
+function curClock(n){ let c = timeParts(D.time).clock; buildItems().forEach(it=>{ if(it.t==='grp') it.lines.forEach(l=>{ if(l.n < n) c = l.clock; }); }); return c; }
+function render(popN){ $('#msgs').innerHTML = msgsHTML(shown, popN); const sb = $('#sbar span'); if(sb) sb.textContent = curClock(shown); }
 function typingOn(on){
   const m = $('#msgs'); let t = m.querySelector('.typing');
   const st = $('#chat .chead .st'); if(st){ st.classList.toggle('typ', on); st.innerHTML = `<i></i>${on ? '입력 중…' : '대화 중'}`; }
@@ -879,7 +889,7 @@ function captureHTML(){
   const tp = timeParts(D.time), dark = lum(SET.bg) >= .2, c = dark ? '#1b1b24' : '#fff';
   return `<div class="caphost" style="${themeVars()}">
     <div class="cph"><div class="cbz"><div class="csc">
-      <div class="sbar${dark?' dark':''}" style="position:absolute"><span>${esc(tp.clock)}</span><span class="ic">${WIFI(c)}${SIG(c)}${BATT(c)}</span></div>
+      <div class="sbar${dark?' dark':''}" style="position:absolute"><span>${esc(curClock(total()))}</span><span class="ic">${WIFI(c)}${SIG(c)}${BATT(c)}</span></div>
       <div class="island" style="top:10px"></div>
       <div class="chead"><span class="bk">${ICON.back}</span><div class="av">${avHTML()}</div>
         <div class="who"><div class="nm">${esc(SET.npc)}</div><div class="st"><i></i>대화 중</div></div><div class="tools">${ICON.search}${ICON.menu}</div></div>
@@ -941,6 +951,7 @@ function setStill(host, st){
   const dark = chat && lum(SET.bg) >= .2, col = dark ? '#1b1b24' : '#fff';
   q('sbar').classList.toggle('dark', dark); q('homebar').classList.toggle('dark', dark);
   q('sbar').querySelector('.ic').innerHTML = WIFI(col)+SIG(col)+BATT(col);
+  q('sbar').querySelector('span').textContent = chat ? curClock(st.n) : timeParts(D.time).clock;
   if(chat){
     q('msgs').innerHTML = msgsHTML(st.n, st.n-1, st.typing) + (st.typing ? `<div class="typing"><div class="av">${avHTML()}</div><div class="bub"><i></i><i></i><i></i></div></div>` : '');
     const sti = c.querySelector('.chead .st'); sti.classList.toggle('typ', !!st.typing); sti.innerHTML = `<i></i>${st.typing ? '입력 중…' : '대화 중'}`;

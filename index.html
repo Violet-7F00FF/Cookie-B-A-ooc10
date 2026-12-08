@@ -228,6 +228,16 @@ textarea:focus,.npcpick input:focus,.field input[type=text]:focus{outline:none;b
 .prof{display:flex;align-items:center;gap:10px}
 .prof .av{width:40px;height:40px}
 .prof .pb{display:flex;gap:6px;flex-wrap:wrap}
+.crop{margin:12px 0 0 96px}
+.cbox{position:relative;width:150px;height:150px;border-radius:40px;overflow:hidden;background:#eee;cursor:grab;touch-action:none;box-shadow:0 0 0 1px var(--line)}
+.cbox:active{cursor:grabbing}
+.cbox img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none}
+.cz{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--sub);width:150px}
+.cz span{white-space:nowrap}
+.cz input{min-width:0}
+.cz input{flex:1;accent-color:var(--acc)}
+.crop .ch{font-size:11.5px;color:var(--sub);margin-top:4px}
+@media (max-width:640px){ .crop{margin-left:0} }
 .panel .reset{margin-top:16px;width:100%}
 
 footer{max-width:900px;margin:0 auto;padding:0 20px 46px;text-align:center;font-size:11.5px;color:var(--sub);line-height:1.8}
@@ -351,6 +361,11 @@ U: 메시지
           <div class="prof"><div class="av" id="profPrev"></div>
             <div class="pb"><button class="btn sm" id="profUp">사진 올리기</button><button class="btn sm" id="profDel">지우기</button></div>
             <input type="file" id="profFile" accept="image/*" hidden></div>
+        </div>
+        <div class="crop" id="crop" hidden>
+          <div class="cbox" id="cbox"><img id="cimg" alt="" draggable="false"></div>
+          <div class="cz"><span>작게</span><input type="range" id="czoom" min="1" max="4" step="0.01" value="1"><span>크게</span></div>
+          <p class="ch">사진을 끌어서 위치를 맞춰 주세요</p>
         </div>
         <button class="btn sm reset" id="resetLook">색 처음으로</button>
       </aside>
@@ -501,27 +516,24 @@ function timeParts(s){
 
 /* ───────── 그림: 사진 · 이모티콘 ───────── */
 const PALS = [['#ffd6a5','#ffadad'],['#bde0fe','#a2d2ff'],['#caffbf','#9bf6ff'],['#ffc6ff','#bdb2ff'],['#fdffb6','#ffd6a5'],['#b8e0d2','#95b8d1'],['#f1c0e8','#cfbaf0']];
-function photoSVG(cap){
-  const h = hashNum(cap), id = 'ph'+(++uid), has = re => re.test(cap);
-  let a, b, scene;
-  if(has(/밤|야경|별|달|불꽃|새벽/)){
-    a = '#2b2d5c'; b = '#5b4b8a';
-    let lights = ''; for(let i=0;i<14;i++){ const x = 8 + (hashNum(cap+i) % 168), y = 92 + (hashNum(cap+'y'+i) % 30); lights += `<rect x="${x}" y="${y}" width="3" height="4" rx="1" fill="#ffd98a" opacity=".8"/>`; }
-    scene = `<circle cx="140" cy="32" r="13" fill="#fff6d8"/><circle cx="146" cy="28" r="12" fill="${a}" opacity=".9"/><g fill="#fff" opacity=".8"><circle cx="30" cy="22" r="1.4"/><circle cx="70" cy="38" r="1"/><circle cx="104" cy="18" r="1.3"/><circle cx="52" cy="58" r="1"/></g>
-      <path d="M0 134V96h18V80h16v16h12V70h20v26h14V86h18v10h16V76h22v20h14V88h18v46z" fill="#1d1e3f"/>${lights}`;
-  } else if(has(/바다|한강|강|호수|해변|물|수영/)){
-    a = '#ffd3b6'; b = '#8ec5f2';
-    scene = `<circle cx="92" cy="66" r="20" fill="#fff4d6" opacity=".9"/><rect y="70" width="184" height="64" fill="#7fb6e8"/><path d="M0 84q15-6 30 0t30 0 30 0 30 0 30 0 34 0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".6"/><path d="M0 102q15-6 30 0t30 0 30 0 30 0 30 0 34 0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".45"/><path d="M20 118q15-6 30 0t30 0 30 0 30 0 30 0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".35"/>`;
-  } else if(has(/카페|커피|라떼|음료|차 |밥|음식|케이크|빵|붕어빵|디저트|간식|맛집|요리/)){
-    a = '#fbe3c8'; b = '#f2c6a0';
-    scene = `<rect y="92" width="184" height="42" fill="#d9a77a" opacity=".55"/><ellipse cx="92" cy="98" rx="52" ry="12" fill="#fff" opacity=".9"/><path d="M68 62h44v26a12 12 0 0 1-12 12H80a12 12 0 0 1-12-12z" fill="#fff"/><path d="M112 68h6a8 8 0 0 1 0 16h-6" stroke="#fff" stroke-width="5" fill="none"/><ellipse cx="90" cy="63" rx="20" ry="4" fill="#b07a4f"/><path d="M82 40q-5 7 0 12M94 36q-5 7 0 12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`;
-  } else {
-    [a,b] = PALS[h % PALS.length];
-    scene = h % 2
-      ? `<circle cx="132" cy="40" r="15" fill="#fff" opacity=".85"/><path d="M0 134V96l38-30 30 24 34-38 82 82z" fill="${shade(b,.18)}" opacity=".55"/><path d="M0 134v-22l46-26 40 22 52-30 46 56z" fill="${shade(b,.3)}" opacity=".5"/>`
-      : `<g fill="#fff"><circle cx="40" cy="38" r="22" opacity=".35"/><circle cx="128" cy="30" r="14" opacity=".45"/><circle cx="150" cy="92" r="26" opacity=".3"/><circle cx="76" cy="96" r="16" opacity=".4"/><circle cx="104" cy="58" r="9" opacity=".55"/><circle cx="22" cy="104" r="10" opacity=".45"/></g><path d="M0 134v-18c30-10 60-12 92-6s62 4 92-6v30z" fill="${shade(b,.22)}" opacity=".45"/>`;
-  }
-  return `<svg viewBox="0 0 184 134" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="184" height="134" fill="url(#${id})"/>${scene}</svg>`;
+const PHOTO_PAL = [['#ffd6e4','#f7a8c4'],['#d6e8ff','#a3c4f7'],['#fff0c2','#ffc98a'],['#dff5d8','#9fd8b8'],['#eadcff','#b9a3f0'],['#ffe0cc','#f4a58a'],['#d4f2f2','#8fcfd6']];
+function photoSVG(cap, idx=0){
+  // 빛망울 사진: 몇 번째 사진인지에 따라 색이 바뀌어요
+  const [a,b] = PHOTO_PAL[idx % PHOTO_PAL.length], id = 'ph'+(++uid), h = hashNum(cap);
+  const R = k => ((hashNum(cap+k) % 1000) / 1000);
+  // 화면을 칸으로 나눠 칸마다 하나씩, 조금씩 흔들어 놓아서 고르게 퍼지게 해요
+  let big = '', mid = '', small = '';
+  const cells = []; for(let gy=0; gy<3; gy++) for(let gx=0; gx<4; gx++) cells.push([gx, gy]);
+  cells.forEach(([gx,gy], i)=>{
+    const x = (gx + .15 + R('x'+i)*.7) * 46, y = (gy + .15 + R('y'+i)*.7) * 44.7, t = R('t'+i);
+    if(t < .28) big += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(17 + R('r'+i)*9).toFixed(1)}" opacity="${(.22 + R('o'+i)*.18).toFixed(2)}"/>`;
+    else if(t < .7) mid += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(8 + R('r'+i)*6).toFixed(1)}" opacity="${(.3 + R('o'+i)*.25).toFixed(2)}"/>`;
+    else small += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3 + R('r'+i)*3).toFixed(1)}" opacity="${(.45 + R('o'+i)*.3).toFixed(2)}"/>`;
+  });
+  for(let i=0;i<6;i++) small += `<circle cx="${(6 + R('sx'+i)*172).toFixed(1)}" cy="${(6 + R('sy'+i)*122).toFixed(1)}" r="${(1.4 + R('sr'+i)*1.6).toFixed(1)}" opacity="${(.5 + R('so'+i)*.3).toFixed(2)}"/>`;
+  const dots = `<g fill="#fff" filter="url(#${id}a)">${big}</g><g fill="#fff" filter="url(#${id}b)">${mid}</g><g fill="#fff" filter="url(#${id}c)">${small}</g>`;
+  return `<svg viewBox="0 0 184 134" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><filter id="${id}a" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter><filter id="${id}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="${id}c" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".7"/></filter></defs>
+    <rect width="184" height="134" fill="url(#${id})"/>${dots}<path d="M0 134v-16c30-8 60-10 92-5s62 4 92-5v26z" fill="${shade(b,.15)}" opacity=".35"/></svg>`;
 }
 /* 이모티콘: 말랑한 동물 친구 + 표정 + 몸짓. [이모티콘: 내용]의 낱말로 골라요 */
 const STK_KIND = [
@@ -638,13 +650,16 @@ function buildItems(){
     if(!grp || grp.who !== x.who){ grp = {t:'grp', who:x.who, lines:[], g:gi++}; items.push(grp); }
     grp.lines.push({...kindOf(x.v), time:cur});
   });
-  let n = 0; items.forEach(it=>{ if(it.t==='grp') it.lines.forEach(l=>l.n = n++); });
+  // 사진 색: 대화마다 섞인 순서로, 일곱 장까지는 겹치지 않게
+  const ord = PHOTO_PAL.map((_,i)=>i); let seed = hashNum(D.npc + D.msgs.map(x=>x.v||'').join('|')) || 1;
+  for(let i=ord.length-1;i>0;i--){ seed = (seed*1103515245 + 12345) >>> 0; const j = seed % (i+1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  let n = 0, pi = 0; items.forEach(it=>{ if(it.t==='grp') it.lines.forEach(l=>{ l.n = n++; if(l.k==='photo') l.pi = ord[pi++ % ord.length]; }); });
   // 각 묶음에서 '마지막 줄'에만 시간 표시 — 진행 중에는 지금 보이는 마지막 줄 기준
   return items;
 }
 function lineHTML(l, who, lastShown, readUntil){
   let body;
-  if(l.k==='photo') body = `<div class="photo"><div class="pic">${photoSVG(l.v)}</div><div class="cap">${esc(l.v)}</div></div>`;
+  if(l.k==='photo') body = `<div class="photo"><div class="pic">${photoSVG(l.v, l.pi)}</div><div class="cap">${esc(l.v)}</div></div>`;
   else if(l.k==='stk') body = `<div class="stk">${stickerSVG(l.v)}</div>`;
   else body = `<div class="bub">${esc(l.v)}</div>`;
   const unread = who==='me' && l.n >= readUntil;
@@ -994,17 +1009,43 @@ function syncProf(){ const p = $('#profPrev'); p.style.background = AVC[hashNum(
   SET[k] = e.target.value; e.target.nextElementSibling.textContent = SET[k]; saveLook(); refresh();
 }));
 $('#profUp').onclick = ()=>$('#profFile').click();
+/* 프로필 사진: 올린 원본을 두고, 끌어서 위치 · 슬라이더로 크기를 맞춰요 */
+const CROP = {img:null, z:1, x:0, y:0, B:150};
+function cropBase(){ const im = CROP.img; return CROP.B / Math.min(im.width, im.height); }
+function cropClamp(){ const im = CROP.img, s = cropBase()*CROP.z, w = im.width*s, h = im.height*s;
+  CROP.x = Math.min(0, Math.max(CROP.B - w, CROP.x)); CROP.y = Math.min(0, Math.max(CROP.B - h, CROP.y)); }
+function cropDraw(save){
+  if(!CROP.img) return; cropClamp();
+  const s = cropBase()*CROP.z, ci = $('#cimg');
+  ci.style.width = CROP.img.width + 'px'; ci.style.transform = `translate(${CROP.x}px,${CROP.y}px) scale(${s})`;
+  if(save){ const o = 200, k = o/CROP.B, cv = document.createElement('canvas'); cv.width = cv.height = o; const cx = cv.getContext('2d');
+    cx.drawImage(CROP.img, CROP.x*k, CROP.y*k, CROP.img.width*s*k, CROP.img.height*s*k);
+    SET.photo = cv.toDataURL('image/jpeg', .9); syncProf(); refresh(); }
+}
+let cropT = 0; const cropSave = () => { clearTimeout(cropT); cropT = setTimeout(()=>cropDraw(true), 60); };
 $('#profFile').onchange = e=>{
   const f = e.target.files[0]; if(!f) return;
   const fr = new FileReader(); fr.onload = ()=>{
-    const img = new Image(); img.onload = ()=>{ // 작게 줄여서 담아요
-      const s = 200, cv = document.createElement('canvas'); cv.width = cv.height = s; const cx = cv.getContext('2d');
-      const m = Math.min(img.width, img.height); cx.drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, s, s);
-      SET.photo = cv.toDataURL('image/jpeg', .9); syncProf(); refresh(); toast('프로필 사진을 바꿨어요');
+    const img = new Image(); img.onload = ()=>{
+      CROP.img = img; CROP.z = 1; $('#czoom').value = 1; $('#cimg').src = img.src;
+      const s = cropBase(); CROP.x = (CROP.B - img.width*s)/2; CROP.y = (CROP.B - img.height*s)/2;
+      $('#crop').hidden = false; cropDraw(true); toast('프로필 사진을 바꿨어요');
     }; img.src = fr.result;
   }; fr.readAsDataURL(f); e.target.value = '';
 };
-$('#profDel').onclick = ()=>{ if(!SET.photo){ toast('올린 사진이 없어요'); return; } SET.photo = ''; syncProf(); refresh(); toast('프로필 사진을 지웠어요'); };
+$('#czoom').addEventListener('input', e=>{
+  if(!CROP.img) return; const oz = CROP.z, nz = +e.target.value, c = CROP.B/2;
+  CROP.x = c - (c - CROP.x)*nz/oz; CROP.y = c - (c - CROP.y)*nz/oz; CROP.z = nz; cropDraw(false); cropSave();
+});
+(function(){
+  const box = $('#cbox'); let drag = null;
+  box.addEventListener('pointerdown', e=>{ if(!CROP.img) return; drag = {x:e.clientX, y:e.clientY, ox:CROP.x, oy:CROP.y}; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', e=>{ if(!drag) return; CROP.x = drag.ox + e.clientX - drag.x; CROP.y = drag.oy + e.clientY - drag.y; cropDraw(false); });
+  const end = ()=>{ if(drag){ drag = null; cropDraw(true); } };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('wheel', e=>{ if(!CROP.img) return; e.preventDefault(); const z = $('#czoom'); z.value = Math.min(4, Math.max(1, +z.value - e.deltaY*.002)); z.dispatchEvent(new Event('input')); }, {passive:false});
+})();
+$('#profDel').onclick = ()=>{ if(!SET.photo){ toast('올린 사진이 없어요'); return; } SET.photo = ''; CROP.img = null; $('#crop').hidden = true; syncProf(); refresh(); toast('프로필 사진을 지웠어요'); };
 $('#resetLook').onclick = ()=>{ Object.assign(SET, {me:LOOK.me, you:LOOK.you, bg:LOOK.bg, case:LOOK.case}); saveLook(); fillPanel(); refresh(); toast('색을 처음으로 돌렸어요'); };
 
 /* ───────── 열기 ───────── */
@@ -1013,7 +1054,7 @@ function openTalk(text){
   if(!d.ok){ $('#err').textContent = '대화를 찾지 못했어요. "대화:" 아래에 "C: 메시지", "U: 메시지" 줄이 있는지 확인해 주세요.'; return; }
   $('#err').textContent = '';
   const look = loadLook();
-  D = d; SET = {pc:D.pc, npc:D.npc, me:look.me, you:look.you, bg:look.bg, case:look.case, photo:''};
+  D = d; SET = {pc:D.pc, npc:D.npc, me:look.me, you:look.you, bg:look.bg, case:look.case, photo:''}; CROP.img = null; $('#crop').hidden = true;
   $('#intake').hidden = true; $('#view').hidden = false; document.body.classList.add('wide'); window.scrollTo(0,0);
   fillPanel(); start();
   try{ localStorage.setItem('tk-last', text); }catch{}

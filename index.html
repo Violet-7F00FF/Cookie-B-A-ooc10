@@ -254,6 +254,7 @@ footer b{font-weight:700;color:var(--ink2)}
 .caphost .csc{position:relative;border-radius:31px;overflow:hidden;background:var(--chatbg);display:flex;flex-direction:column}
 .caphost .msgs{overflow:visible;flex:none;padding-bottom:14px}
 .caphost .cbar{padding-bottom:22px}
+.snapfoot{width:340px;display:flex;justify-content:space-between;gap:10px;margin:14px auto 0;font-size:10.5px;color:#8a87a6;font-family:var(--sans)}
 .caphost .cfoot{width:380px;display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:10.5px;color:var(--sub)}
 html.final *,html.final *::before,html.final *::after{transition:none!important;animation:none!important}
 
@@ -977,11 +978,14 @@ async function saveScreen(btn){
   host.classList.add('snap');
   try{
     setStill(host, st);
-    // 위 여백을 아래 여백(케이스 아래 30px + 바깥 20px)과 똑같이 맞춰요
+    // 위아래 여백을 좁고 똑같게, 아래에는 안내 문구와 만든 사람을 넣어요
     const sc = host.querySelector('.scene');
-    host.style.paddingBottom = '50px';   // 케이스 그림자만큼 더해서 눈으로 보이는 여백을 맞춰요
-    if(st.m==='lock' && st.say){ sc.style.paddingTop = '96px'; host.style.paddingTop = '50px'; }
-    else { sc.style.paddingTop = '30px'; host.querySelector('[data-k="say"]').style.display = 'none'; }
+    host.style.padding = '18px 20px 18px';
+    sc.style.paddingBottom = '0px'; host.querySelector('.floor').style.display = 'none';
+    if(st.m==='lock' && st.say) sc.style.paddingTop = '96px';
+    else { sc.style.paddingTop = '0px'; host.querySelector('[data-k="say"]').style.display = 'none'; }
+    const ft = document.createElement('div'); ft.className = 'snapfoot';
+    ft.innerHTML = `<span>${DISCLAIM}</span><span>${CREDIT}</span>`; host.appendChild(ft);
     if(st.m==='chat'){ const ms = host.querySelector('[data-k="msgs"]'); ms.querySelectorAll('.ln.pop').forEach(l=>l.classList.remove('pop'));
       if(scrollUp > 1 && ms.lastElementChild) ms.lastElementChild.style.marginBottom = `${-scrollUp}px`; }
     if(document.fonts){ await document.fonts.load('700 20px Gaegu', host.textContent); await document.fonts.ready; }

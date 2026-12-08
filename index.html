@@ -976,6 +976,11 @@ async function saveScreen(btn){
   host.classList.add('snap');
   try{
     setStill(host, st);
+    // 위 여백을 아래 여백(케이스 아래 30px + 바깥 20px)과 똑같이 맞춰요
+    const sc = host.querySelector('.scene');
+    host.style.paddingBottom = '50px';   // 케이스 그림자만큼 더해서 눈으로 보이는 여백을 맞춰요
+    if(st.m==='lock' && st.say){ sc.style.paddingTop = '96px'; host.style.paddingTop = '50px'; }
+    else { sc.style.paddingTop = '30px'; host.querySelector('[data-k="say"]').style.display = 'none'; }
     if(st.m==='chat'){ const ms = host.querySelector('[data-k="msgs"]'); ms.querySelectorAll('.ln.pop').forEach(l=>l.classList.remove('pop'));
       if(scrollUp > 1 && ms.lastElementChild) ms.lastElementChild.style.marginBottom = `${-scrollUp}px`; }
     if(document.fonts){ await document.fonts.load('700 20px Gaegu', host.textContent); await document.fonts.ready; }

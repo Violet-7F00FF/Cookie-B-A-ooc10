@@ -810,7 +810,7 @@ function step(){
     lat(()=>{ typingOn(false); shown++; render(shown-1); scrollEnd(); sRecv(); lat(step, 380); }, wait);
   } else {
     const txt = k.k==='text' ? k.v : (k.k==='photo' ? '' : '');
-    const chars = [...txt], per = chars.length ? Math.min(55, 1300/chars.length) : 0;
+    const chars = [...txt], per = 70;   // 글자 길이와 상관없이 늘 같은 속도로 쳐요
     let i = 0;
     const tick = () => {
       if(!playing) return;
